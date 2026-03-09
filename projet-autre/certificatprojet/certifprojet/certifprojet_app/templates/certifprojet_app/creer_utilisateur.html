@@ -1,0 +1,164 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Créer un Utilisateur{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3><i class="fas fa-user-plus me-2"></i>Créer un Utilisateur</h3>
+    <a href="{% url 'liste_utilisateurs' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Retour
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Nouvel Utilisateur</h5>
+    </div>
+    <div class="card-body">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">
+                            <i class="fas fa-user me-2"></i>Nom d'utilisateur *
+                        </label>
+                        <input type="text" class="form-control" id="username" name="username" 
+                               placeholder="Entrez un nom d'utilisateur unique" required>
+                        <div class="form-text">Ce nom sera utilisé pour la connexion.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope me-2"></i>Email *
+                        </label>
+                        <input type="email" class="form-control" id="email" name="email" 
+                               placeholder="exemple@email.com" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock me-2"></i>Mot de passe *
+                        </label>
+                        <input type="password" class="form-control" id="password" name="password" 
+                               placeholder="Entrez un mot de passe sécurisé" required>
+                        <div class="form-text">Minimum 8 caractères recommandé.</div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="first_name" class="form-label">
+                            <i class="fas fa-user me-2"></i>Prénom
+                        </label>
+                        <input type="text" class="form-control" id="first_name" name="first_name" 
+                               placeholder="Entrez le prénom">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="last_name" class="form-label">
+                            <i class="fas fa-user me-2"></i>Nom
+                        </label>
+                        <input type="text" class="form-control" id="last_name" name="last_name" 
+                               placeholder="Entrez le nom">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="telephone" class="form-label">
+                            <i class="fas fa-phone me-2"></i>Téléphone
+                        </label>
+                        <input type="tel" class="form-control" id="telephone" name="telephone" 
+                               placeholder="+237 6XX XXX XXX">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-4">
+                        <label for="role" class="form-label">
+                            <i class="fas fa-user-tag me-2"></i>Rôle *
+                        </label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="">Sélectionner un rôle</option>
+                            <option value="utilisateur">Utilisateur Simple</option>
+                            <option value="gestionnaire">Gestionnaire de Certificats</option>
+                            <option value="admin">Administrateur</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-info-circle me-2"></i>Permissions du Rôle
+                        </label>
+                        <div class="alert alert-info">
+                            <strong>Utilisateur Simple :</strong> Peut consulter les certificats<br>
+                            <strong>Gestionnaire :</strong> Peut créer et gérer les certificats<br>
+                            <strong>Administrateur :</strong> Accès complet + gestion des utilisateurs
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'liste_utilisateurs' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>Annuler
+                </a>
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-save me-2"></i>Créer l'utilisateur
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Guide de création -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Guide de Création</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <h6><i class="fas fa-user me-2 text-primary"></i>Utilisateur Simple</h6>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success me-2"></i>Voir les certificats</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Télécharger les attestations</li>
+                    <li><i class="fas fa-times text-danger me-2"></i>Créer des certificats</li>
+                    <li><i class="fas fa-times text-danger me-2"></i>Gérer les utilisateurs</li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6><i class="fas fa-user-tie me-2 text-warning"></i>Gestionnaire</h6>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success me-2"></i>Voir les certificats</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Créer des certificats</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Gérer les citoyens</li>
+                    <li><i class="fas fa-times text-danger me-2"></i>Gérer les utilisateurs</li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6><i class="fas fa-user-shield me-2 text-danger"></i>Administrateur</h6>
+                <ul class="list-unstyled">
+                    <li><i class="fas fa-check text-success me-2"></i>Accès complet</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Gérer les certificats</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Gérer les citoyens</li>
+                    <li><i class="fas fa-check text-success me-2"></i>Gérer les utilisateurs</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

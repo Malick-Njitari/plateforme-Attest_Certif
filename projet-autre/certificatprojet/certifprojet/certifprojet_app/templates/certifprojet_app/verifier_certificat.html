@@ -1,0 +1,57 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Vérification de Certificat Ou Attestation{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-qrcode me-2"></i>
+                    Vérification d'Authenticité
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Scannez le QR code ou entrez manuellement le numéro de certificat ou Attestation pour vérifier son authenticité.</p>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="numero_certificat" class="form-label">Numéro de certificat Ou Attestation</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-certificate"></i>
+                            </span>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="numero_certificat" 
+                                   name="numero_certificat" 
+                                   placeholder="Ex: CERT-20260107-5F97B607"
+                                   required>
+                        </div>
+                        <small class="text-muted">Format: CERT-AAAAMMJJ-XXXXXXXX (où X = caractères aléatoires)</small>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>
+                            Vérifier le certificat Ou Attestation
+                        </button>
+                    </div>
+                </form>
+                
+                <hr>
+                
+                <div class="text-center">
+                    <div class="qr-code-demo border p-3 d-inline-block">
+                        <i class="fas fa-qrcode fa-3x text-muted"></i>
+                        <p class="mt-2 mb-0 small text-muted">QR Code</p>
+                    </div>
+                    <p class="small text-muted mt-2">Utilisez votre application de scan QR code pour vérifier instantanément</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,243 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Système de Gestion des Certificats - Cameroun</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #0d7377 0%, #14919b 100%);
+            color: white;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 40px;
+        }
+        
+        .info-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .info-section h2 {
+            color: #0d7377;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+        
+        .info-section p {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+        
+        .features {
+            list-style: none;
+            margin: 20px 0;
+        }
+        
+        .features li {
+            color: #555;
+            padding: 10px 0;
+            padding-left: 30px;
+            position: relative;
+            line-height: 1.6;
+        }
+        
+        .features li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #0d7377;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .login-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .login-section h3 {
+            color: #0d7377;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.5em;
+        }
+        
+        .login-btn {
+            background: linear-gradient(135deg, #0d7377 0%, #14919b 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(13, 115, 119, 0.4);
+        }
+        
+        .verify-btn {
+            background: linear-gradient(135deg, #f77f00 0%, #fcbf49 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .verify-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(247, 127, 0, 0.4);
+        }
+        
+        .roles-info {
+            background: #e8f4f8;
+            padding: 15px;
+            border-left: 4px solid #0d7377;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-size: 0.95em;
+            color: #333;
+        }
+        
+        .roles-info strong {
+            color: #0d7377;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .info-section h2 {
+                font-size: 1.4em;
+            }
+            
+            .language-selector {
+                top: 10px;
+                right: 10px;
+            }
+            
+            .language-selector .btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>SGC.CMR.com: Système de Gestion des Certificats</h1>
+            <p>Ministère de l'Emploi et de la Formation Professionnelle</p>
+        </div>
+        
+        <div class="content">
+            <div class="info-section">
+                <h2>Bienvenue</h2>
+                <p>Système de gestion centralisé pour la création, la vérification et la gestion des certificats professionnels au Cameroun.</p>
+                
+                <h3 style="color: #0d7377; margin-top: 20px; margin-bottom: 10px;">Fonctionnalités principales :</h3>
+                <ul class="features">
+                    <li>Gestion des utilisateurs et des rôles</li>
+                    <li>Création et gestion des citoyens</li>
+                    <li>Gestion des formations professionnelles</li>
+                    <li>Génération de certificats en PDF</li>
+                    <li>Vérification des certificats</li>
+                    <li>Génération d'attestations avec QR codes</li>
+                </ul>
+                
+                <div class="roles-info">
+                    <strong>Rôles disponibles :</strong><br>
+                    • <strong>Admin</strong> : Accès complet au système<br>
+                    • <strong>Gestionnaire</strong> : Gestion des certificats et formations<br>
+                    • <strong>Utilisateur</strong> : Accès limité
+                </div>
+            </div>
+            
+            <div class="login-section">
+                <h3>Accès au Système</h3>
+                <a href="{% url 'page_connexion' %}" class="login-btn">
+                    🔐 Se Connecter
+                </a>
+                <!-- <a href="{% url 'verifier_certificat' %}" class="verify-btn">
+                    ✓ Vérifier un Certificat
+                </a> -->
+                
+                <div class="roles-info" style="margin-top: 20px;">
+                    <strong>Première connexion ?</strong><br>
+                    Contactez l'administrateur système de cette plateforme pour obtenir vos identifiants de connexion.
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

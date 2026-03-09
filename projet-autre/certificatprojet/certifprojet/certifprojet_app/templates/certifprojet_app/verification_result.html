@@ -1,0 +1,94 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Résultat de Vérification{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        {% if valide %}
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Certificat Authentique Confirmé
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-shield-alt me-2"></i>
+                    <strong>Ce certificat est authentique et provient bien de nos services.</strong>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Informations du Certificat</h6>
+                        <p><strong>Numéro:</strong> {{ certificat.numero_certificat }}</p>
+                        <p><strong>Décision:</strong> {{ certificat.decision }}</p>
+                        {% if certificat.mention %}
+                        <p><strong>Mention:</strong> {{ certificat.get_mention_display }}</p>
+                        {% endif %}
+                        <p><strong>Date d'obtention:</strong> {{ certificat.date_obtention|date:"d/m/Y" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Bénéficiaire</h6>
+                        <p><strong>Nom:</strong> {{ certificat.citoyen.prenom }} {{ certificat.citoyen.nom }}</p>
+                        <p><strong>Date de naissance:</strong> {{ certificat.citoyen.date_naissance|date:"d/m/Y" }}</p>
+                        <p><strong>Lieu de naissance:</strong> {{ certificat.citoyen.lieu_naissance }}</p>
+                        <p><strong>CNI:</strong> {{ certificat.citoyen.numero_cni }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <h6 class="text-primary">Formation Suivie</h6>
+                        <p><strong>Titre:</strong> {{ certificat.formation.titre }}</p>
+                        <p><strong>Type:</strong> {{ certificat.formation.get_type_certification_display }}</p>
+                        <p><strong>Durée:</strong> {{ certificat.formation.duree_heures }} heures</p>
+                        <p><strong>Période:</strong> Du {{ certificat.date_debut|date:"d/m/Y" }} au {{ certificat.date_fin|date:"d/m/Y" }}</p>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <small>Cette vérification a été effectuée le {% now "d/m/Y H:i" %}</small>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-times-circle me-2"></i>
+                    Certificat Non Valide
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Ce certificat ne provient pas de nos services.</strong>
+                </div>
+                
+                <p>Le numéro de certificat <code>{{ numero }}</code> n'a pas été trouvé dans notre base de données.</p>
+                
+                <div class="alert alert-warning">
+                    <h6 class="alert-heading"><i class="fas fa-shield-alt me-2"></i>Attention:</h6>
+                    <ul class="mb-0">
+                        <li>Ce certificat pourrait être une contrefaçon</li>
+                        <li>Vérifiez attentivement l'orthographe du numéro</li>
+                        <li>Contactez nos services pour plus d'informations</li>
+                    </ul>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <a href="{% url 'verifier_certificat' %}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Nouvelle vérification
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

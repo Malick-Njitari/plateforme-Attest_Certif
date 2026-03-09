@@ -1,0 +1,242 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Créer un Certificat{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-certificate me-2"></i>
+                    Créer un nouveau certificat
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="post" id="certificatForm">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="citoyen" class="form-label">Citoyen *</label>
+                                <select class="form-select" id="citoyen" name="citoyen" required>
+                                    <option value="">Sélectionner un citoyen...</option>
+                                    {% for citoyen in citoyens %}
+                                        <option value="{{ citoyen.id }}">{{ citoyen.prenom }} {{ citoyen.nom }} ({{ citoyen.numero_cni }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="formation" class="form-label">Formation *</label>
+                                <select class="form-select" id="formation" name="formation" required>
+                                    <option value="">Sélectionner une formation...</option>
+                                    {% for formation in formations %}
+                                        <option value="{{ formation.id }}">{{ formation.titre }} ({{ formation.duree_heures }}h)</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="date_debut" class="form-label">Date de début *</label>
+                                <input type="date" class="form-control" id="date_debut" name="date_debut" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="date_fin" class="form-label">Date de fin *</label>
+                                <input type="date" class="form-control" id="date_fin" name="date_fin" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="mb-3">
+                                <label for="date_obtention" class="form-label">Date d'obtention *</label>
+                                <input type="date" class="form-control" id="date_obtention" name="date_obtention" required>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="decision" class="form-label">Décision *</label>
+                                <select class="form-select" id="decision" name="decision" required>
+                                    <option value="">Sélectionner...</option>
+                                    <option value="Admis">Admis</option>
+                                    <option value="Echec">Echec</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="mention" class="form-label">Mention</label>
+                                <select class="form-select" id="mention" name="mention">
+                                    <option value="">Sélectionner...</option>
+                                    <option value="Satisfaisant">Admis(e) avec la mention : Satisfaisant</option>
+                                    <option value="Bien">Admis(e) avec la mention : Bien</option>
+                                    <option value="Très Bien">Admis(e) avec la mention : Très Bien</option>
+                                </select>
+                                <small class="text-muted">Applicable seulement si la décision est "Admis"</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'liste_certificats' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Retour
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Créer le certificat
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Informations sur la formation sélectionnée -->
+        <div class="card mt-3" id="formationInfo" style="display: none;">
+            <div class="card-header">
+                <h6 class="mb-0">Détails de la formation</h6>
+            </div>
+            <div class="card-body" id="formationDetails">
+                <!-- Contenu chargé dynamiquement -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de succès -->
+<div class="modal fade" id="successModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Certificat créé avec succès
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Le certificat a été créé avec succès.</p>
+                <p><strong>Numéro:</strong> <span id="certificatNumero"></span></p>
+                <div class="d-flex gap-2 mt-3">
+                    <button type="button" class="btn btn-primary" id="viewCertificat">
+                        <i class="fas fa-eye me-2"></i>Voir le certificat
+                    </button>
+                    <button type="button" class="btn btn-success" id="createAnother">
+                        <i class="fas fa-plus me-2"></i>Créer un autre
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('#formation').change(function() {
+        var formationId = $(this).val();
+        if (formationId) {
+            // Afficher les informations de la formation
+            $('#formationInfo').show();
+            $('#formationDetails').html('<p class="text-muted">Chargement des informations...</p>');
+            
+            // Simuler le chargement des détails (dans une vraie app, faire un appel AJAX)
+            setTimeout(function() {
+                $('#formationDetails').html(`
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Domaine:</strong> <span id="formationDomaine"></span><br>
+                            <strong>Durée:</strong> <span id="formationDuree"></span> heures
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Description:</strong><br>
+                            <span id="formationDescription"></span>
+                        </div>
+                    </div>
+                `);
+            }, 500);
+        } else {
+            $('#formationInfo').hide();
+        }
+    });
+    
+    // Gérer la logique décision/mention
+    $('#decision').change(function() {
+        var decision = $(this).val();
+        var mentionField = $('#mention').closest('.mb-3');
+        
+        if (decision === 'Admis') {
+            mentionField.show();
+            $('#mention').prop('required', false);
+        } else {
+            mentionField.hide();
+            $('#mention').val('');
+        }
+    });
+    
+    $('#certificatForm').submit(function(e) {
+        e.preventDefault();
+        
+        // Validation côté client des dates
+        var dateDebut = $('#date_debut').val();
+        var dateFin = $('#date_fin').val();
+        var dateObtention = $('#date_obtention').val();
+        
+        if (!dateDebut || !dateFin || !dateObtention) {
+            alert('Veuillez remplir tous les champs de date.');
+            return false;
+        }
+        
+        var debut = new Date(dateDebut);
+        var fin = new Date(dateFin);
+        var obtention = new Date(dateObtention);
+        
+        if (fin < debut) {
+            alert('La date de fin ne peut pas être antérieure à la date de début !');
+            return false;
+        }
+        
+        if (obtention < fin) {
+            alert('La date d\'obtention ne peut pas être antérieure à la date de fin !');
+            return false;
+        }
+        
+        $.ajax({
+            url: '{% url "creer_certificat" %}',
+            method: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+                if (response.success) {
+                    $('#certificatNumero').text(response.numero_certificat);
+                    $('#successModal').modal('show');
+                    
+                    $('#viewCertificat').click(function() {
+                        window.open('/certificats/' + response.certificat_id + '/generer/', '_blank');
+                    });
+                    
+                    $('#createAnother').click(function() {
+                        $('#successModal').modal('hide');
+                        $('#certificatForm')[0].reset();
+                        $('#formationInfo').hide();
+                    });
+                } else {
+                    alert('Erreur : ' + response.error);
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Erreur AJAX:', xhr.responseText);
+                alert('Erreur lors de la création du certificat: ' + (xhr.responseJSON ? xhr.responseJSON.error : error));
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

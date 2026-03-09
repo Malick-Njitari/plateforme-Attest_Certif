@@ -1,0 +1,283 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Importer des Certificats{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-excel me-2"></i>
+                    Importer des Certificats depuis Excel
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Instructions:</strong> Téléchargez le fichier Excel modèle, remplissez-le avec vos données, puis importez-le ici.
+                    Le système générera automatiquement les certificats pour tous les candidats avec la décision "Admis".
+                </div>
+
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <a href="#" class="btn btn-success btn-lg w-100" id="downloadTemplate">
+                            <i class="fas fa-download me-2"></i>
+                            Télécharger le modèle Excel
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-primary btn-lg w-100" data-bs-toggle="modal" data-bs-target="#importModal">
+                            <i class="fas fa-upload me-2"></i>
+                            Importer un fichier
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Format du fichier -->
+                <div class="card bg-light">
+                    <div class="card-header">
+                        <h6 class="mb-0">Format du fichier Excel</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-3"><strong>Colonnes requises:</strong></p>
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Colonne</th>
+                                    <th>Description</th>
+                                    <th>Format</th>
+                                    <th>Exemple</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Nom</strong></td>
+                                    <td>Nom du candidat</td>
+                                    <td>Texte</td>
+                                    <td>Dupont</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Prenom</strong></td>
+                                    <td>Prénom du candidat</td>
+                                    <td>Texte</td>
+                                    <td>Jean</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Decision</strong></td>
+                                    <td>Résultat (seul "Admis" génère un certificat)</td>
+                                    <td>Texte</td>
+                                    <td>Admis</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Formation</strong></td>
+                                    <td>Nom exact de la formation</td>
+                                    <td>Texte</td>
+                                    <td>Informatique Générale</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date_Debut</strong></td>
+                                    <td>Date de début de la formation</td>
+                                    <td>AAAA-MM-JJ</td>
+                                    <td>2026-01-15</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date_Fin</strong></td>
+                                    <td>Date de fin de la formation</td>
+                                    <td>AAAA-MM-JJ</td>
+                                    <td>2026-03-15</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date_Obtention</strong></td>
+                                    <td>Date d'obtention du certificat</td>
+                                    <td>AAAA-MM-JJ</td>
+                                    <td>2026-03-20</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Mention</strong></td>
+                                    <td>Mention (Satisfaisant, Bien, Très Bien)</td>
+                                    <td>Texte</td>
+                                    <td>Bien</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'importation -->
+<div class="modal fade" id="importModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-upload me-2"></i>
+                    Importer un fichier Excel
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="importForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="fichier_excel" class="form-label">Sélectionner un fichier Excel</label>
+                        <input type="file" class="form-control" id="fichier_excel" name="fichier_excel" accept=".xlsx,.xls" required>
+                        <small class="text-muted">Formats acceptés: .xlsx, .xls</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>
+                        Importer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de résultats -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" id="resultHeader">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle me-2"></i>
+                    Résultats de l'importation
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="resultContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Télécharger le modèle
+    $('#downloadTemplate').click(function(e) {
+        e.preventDefault();
+        
+        // Créer un fichier Excel modèle
+        var html = `
+            <table>
+                <tr>
+                    <th>Nom</th>
+                    <th>Prenom</th>
+                    <th>Decision</th>
+                    <th>Formation</th>
+                    <th>Date_Debut</th>
+                    <th>Date_Fin</th>
+                    <th>Date_Obtention</th>
+                    <th>Mention</th>
+                </tr>
+                <tr>
+                    <td>Dupont</td>
+                    <td>Jean</td>
+                    <td>Admis</td>
+                    <td>Informatique Générale</td>
+                    <td>2026-01-15</td>
+                    <td>2026-03-15</td>
+                    <td>2026-03-20</td>
+                    <td>Bien</td>
+                </tr>
+                <tr>
+                    <td>Martin</td>
+                    <td>Marie</td>
+                    <td>Admis</td>
+                    <td>Informatique Générale</td>
+                    <td>2026-01-15</td>
+                    <td>2026-03-15</td>
+                    <td>2026-03-20</td>
+                    <td>Très Bien</td>
+                </tr>
+            </table>
+        `;
+        
+        alert('Veuillez créer un fichier Excel avec les colonnes suivantes:\nNom, Prenom, Decision, Formation, Date_Debut, Date_Fin, Date_Obtention, Mention\n\nVoir le tableau ci-dessus pour les détails.');
+    });
+    
+    // Soumettre le formulaire d'importation
+    $('#importForm').submit(function(e) {
+        e.preventDefault();
+        
+        var formData = new FormData(this);
+        
+        $.ajax({
+            url: '{% url "importer_certificats" %}',
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function(response) {
+                if (response.success) {
+                    var resultHtml = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>${response.certificats_crees} certificat(s) créé(s) avec succès!</strong>
+                        </div>
+                    `;
+                    
+                    if (response.erreurs && response.erreurs.length > 0) {
+                        resultHtml += `
+                            <div class="alert alert-warning">
+                                <strong>Avertissements:</strong>
+                                <ul class="mb-0">
+                        `;
+                        response.erreurs.forEach(function(erreur) {
+                            resultHtml += `<li>${erreur}</li>`;
+                        });
+                        resultHtml += `
+                                </ul>
+                            </div>
+                        `;
+                    }
+                    
+                    $('#resultContent').html(resultHtml);
+                    $('#resultHeader').removeClass('bg-danger').addClass('bg-success');
+                    $('#resultModal').modal('show');
+                    
+                    // Réinitialiser le formulaire
+                    $('#importForm')[0].reset();
+                    $('#importModal').modal('hide');
+                } else {
+                    var resultHtml = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            <strong>Erreur:</strong> ${response.error}
+                        </div>
+                    `;
+                    
+                    $('#resultContent').html(resultHtml);
+                    $('#resultHeader').removeClass('bg-success').addClass('bg-danger');
+                    $('#resultModal').modal('show');
+                }
+            },
+            error: function(xhr, status, error) {
+                var resultHtml = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle me-2"></i>
+                        <strong>Erreur:</strong> Une erreur s'est produite lors de l'importation.
+                    </div>
+                `;
+                
+                $('#resultContent').html(resultHtml);
+                $('#resultHeader').removeClass('bg-success').addClass('bg-danger');
+                $('#resultModal').modal('show');
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
+{% endblock %}

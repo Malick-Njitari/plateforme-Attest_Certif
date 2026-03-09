@@ -1,0 +1,100 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Liste des Certificats{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Liste des Certificats</h3>
+    <a href="{% url 'creer_certificat' %}" class="btn btn-primary">
+        <i class="fas fa-plus-circle me-2"></i>Créer un certificat
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if certificats %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Citoyen</th>
+                            <th>Formation</th>
+                            <th>Date de début</th>
+                            <th>Date de fin</th>
+                            <th>Date d'obtention</th>
+                            <th>Mention</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for certificat in certificats %}
+                        <tr>
+                            <td><strong>{{ certificat.numero_certificat }}</strong></td>
+                            <td>
+                                {{ certificat.citoyen.prenom }} {{ certificat.citoyen.nom }}
+                                <br><small class="text-muted">CNI: {{ certificat.citoyen.numero_cni }}</small>
+                            </td>
+                            <td>
+                                {{ certificat.formation.titre }}
+                                <br><small class="text-muted">{{ certificat.formation.domaine }}</small>
+                            </td>
+                            <td>{{ certificat.date_debut|date:"d/m/Y" }}</td>
+                            <td>{{ certificat.date_fin|date:"d/m/Y" }}</td>
+                            <td>{{ certificat.date_obtention|date:"d/m/Y" }}</td>
+                            <td>
+                                <span class="badge bg-success">{{ certificat.mention }}</span>
+                            </td>
+                            <td>
+                                <div class="btn-group">
+                                    <a href="{% url 'visualiser_certificat' certificat.id %}" class="btn btn-sm btn-primary" title="Visualiser le certificat">
+                                        <i class="fas fa-eye"></i> Voir
+                                    </a>
+                                    <a href="{% url 'generer_certificat' certificat.id %}" class="btn btn-sm btn-success" title="Télécharger le PDF">
+                                        <i class="fas fa-download"></i> Télécharger
+                                    </a>
+                                    <a href="{% url 'generer_attestation' certificat.id %}" class="btn btn-sm btn-warning" title="Télécharger l'attestation">
+                                        <i class="fas fa-file-alt"></i> Attestation
+                                    </a>
+                                    <a href="{% url 'visualiser_certificat' certificat.id %}" class="btn btn-sm btn-info" title="Imprimer le certificat" onclick="window.print(); return false;">
+                                        <i class="fas fa-print"></i> Imprimer
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-danger" title="Supprimer le certificat" onclick="supprimerCertificat('{{ certificat.id }}', '{{ certificat.numero_certificat }}')">
+                                        <i class="fas fa-trash"></i> Supprimer
+                                    </button>
+                                    <!-- Formulaire de suppression caché -->
+                                    <form id="delete-form-{{ certificat.id }}" method="POST" action="{% url 'supprimer_certificat' certificat.id %}" style="display: none;">
+                                        {% csrf_token %}
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-certificate fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">Aucun certificat généré</h5>
+                <p class="text-muted">Aucun certificat n'a encore été créé dans le système.</p>
+                <a href="{% url 'creer_certificat' %}" class="btn btn-primary">
+                    <i class="fas fa-plus-circle me-2"></i>Créer le premier certificat
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function supprimerCertificat(certificatId, numeroCertificat) {
+    if (confirm(`Êtes-vous sûr de vouloir supprimer le certificat N°${numeroCertificat} ?\n\nCette action est irréversible !`)) {
+        // Utiliser le formulaire caché pré-généré
+        const form = document.getElementById(`delete-form-${certificatId}`);
+        if (form) {
+            form.submit();
+        }
+    }
+}
+</script>
+{% endblock %}

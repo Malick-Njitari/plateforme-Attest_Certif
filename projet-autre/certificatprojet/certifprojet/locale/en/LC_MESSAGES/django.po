@@ -1,0 +1,124 @@
+# English translations for Certificat Project
+msgid ""
+msgstr ""
+"Project-Id-Version: Certificat Project\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Système de Certificats"
+msgstr "Certificate System"
+
+msgid "Ministère"
+msgstr "Ministry"
+
+msgid "Emploi & Formation"
+msgstr "Employment & Training"
+
+msgid "Tableau de bord"
+msgstr "Dashboard"
+
+msgid "Gestion des utilisateurs"
+msgstr "User Management"
+
+msgid "Créer utilisateur"
+msgstr "Create User"
+
+msgid "Citoyens"
+msgstr "Citizens"
+
+msgid "Ajouter un citoyen"
+msgstr "Add a Citizen"
+
+msgid "Formations"
+msgstr "Trainings"
+
+msgid "Ajouter formation"
+msgstr "Add Training"
+
+msgid "Certificats"
+msgstr "Certificates"
+
+msgid "Créer certificat"
+msgstr "Create Certificate"
+
+msgid "Vérifier certificat"
+msgstr "Verify Certificate"
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Déconnexion"
+msgstr "Logout"
+
+msgid "Connecté en tant que"
+msgstr "Logged in as"
+
+msgid "Système de Gestion des Certificats"
+msgstr "Certificate Management System"
+
+msgid "Ministère de l'Emploi et de la Formation Professionnelle"
+msgstr "Ministry of Employment and Professional Training"
+
+msgid "Bienvenue"
+msgstr "Welcome"
+
+msgid "Système de gestion centralisé pour la création, la vérification et la gestion des certificats professionnels au Cameroon."
+msgstr "Centralized management system for the creation, verification and management of professional certificates in Cameroon."
+
+msgid "Fonctionnalités principales :"
+msgstr "Main Features:"
+
+msgid "Gestion des utilisateurs et des rôles"
+msgstr "User and role management"
+
+msgid "Création et gestion des citoyens"
+msgstr "Creation and management of citizens"
+
+msgid "Gestion des formations professionnelles"
+msgstr "Management of professional trainings"
+
+msgid "Génération de certificats en PDF"
+msgstr "Generation of PDF certificates"
+
+msgid "Vérification des certificats"
+msgstr "Certificate verification"
+
+msgid "Génération d'attestations avec QR codes"
+msgstr "Generation of attestations with QR codes"
+
+msgid "Rôles disponibles :"
+msgstr "Available Roles:"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Accès complet au système"
+msgstr "Full system access"
+
+msgid "Gestionnaire"
+msgstr "Manager"
+
+msgid "Gestion des certificats et formations"
+msgstr "Management of certificates and trainings"
+
+msgid "Utilisateur"
+msgstr "User"
+
+msgid "Accès limité"
+msgstr "Limited access"
+
+msgid "Accès au Système"
+msgstr "System Access"
+
+msgid "Se Connecter"
+msgstr "Login"
+
+msgid "Vérifier un Certificat"
+msgstr "Verify a Certificate"
+
+msgid "Première connexion ?"
+msgstr "First login?"
+
+msgid "Contactez l'administrateur système pour obtenir vos identifiants de connexion."
+msgstr "Contact the system administrator to obtain your login credentials."

@@ -1,0 +1,124 @@
+# French translations for Certificat Project
+msgid ""
+msgstr ""
+"Project-Id-Version: Certificat Project\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Système de Certificats"
+msgstr "Système de Certificats"
+
+msgid "Ministère"
+msgstr "Ministère"
+
+msgid "Emploi & Formation"
+msgstr "Emploi & Formation"
+
+msgid "Tableau de bord"
+msgstr "Tableau de bord"
+
+msgid "Gestion des utilisateurs"
+msgstr "Gestion des utilisateurs"
+
+msgid "Créer utilisateur"
+msgstr "Créer utilisateur"
+
+msgid "Citoyens"
+msgstr "Citoyens"
+
+msgid "Ajouter un citoyen"
+msgstr "Ajouter un citoyen"
+
+msgid "Formations"
+msgstr "Formations"
+
+msgid "Ajouter formation"
+msgstr "Ajouter formation"
+
+msgid "Certificats"
+msgstr "Certificats"
+
+msgid "Créer certificat"
+msgstr "Créer certificat"
+
+msgid "Vérifier certificat"
+msgstr "Vérifier certificat"
+
+msgid "Administration"
+msgstr "Administration"
+
+msgid "Déconnexion"
+msgstr "Déconnexion"
+
+msgid "Connecté en tant que"
+msgstr "Connecté en tant que"
+
+msgid "Système de Gestion des Certificats"
+msgstr "Système de Gestion des Certificats"
+
+msgid "Ministère de l'Emploi et de la Formation Professionnelle"
+msgstr "Ministère de l'Emploi et de la Formation Professionnelle"
+
+msgid "Bienvenue"
+msgstr "Bienvenue"
+
+msgid "Système de gestion centralisé pour la création, la vérification et la gestion des certificats professionnels au Cameroun."
+msgstr "Système de gestion centralisé pour la création, la vérification et la gestion des certificats professionnels au Cameroun."
+
+msgid "Fonctionnalités principales :"
+msgstr "Fonctionnalités principales :"
+
+msgid "Gestion des utilisateurs et des rôles"
+msgstr "Gestion des utilisateurs et des rôles"
+
+msgid "Création et gestion des citoyens"
+msgstr "Création et gestion des citoyens"
+
+msgid "Gestion des formations professionnelles"
+msgstr "Gestion des formations professionnelles"
+
+msgid "Génération de certificats en PDF"
+msgstr "Génération de certificats en PDF"
+
+msgid "Vérification des certificats"
+msgstr "Vérification des certificats"
+
+msgid "Génération d'attestations avec QR codes"
+msgstr "Génération d'attestations avec QR codes"
+
+msgid "Rôles disponibles :"
+msgstr "Rôles disponibles :"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Accès complet au système"
+msgstr "Accès complet au système"
+
+msgid "Gestionnaire"
+msgstr "Gestionnaire"
+
+msgid "Gestion des certificats et formations"
+msgstr "Gestion des certificats et formations"
+
+msgid "Utilisateur"
+msgstr "Utilisateur"
+
+msgid "Accès limité"
+msgstr "Accès limité"
+
+msgid "Accès au Système"
+msgstr "Accès au Système"
+
+msgid "Se Connecter"
+msgstr "Se Connecter"
+
+msgid "Vérifier un Certificat"
+msgstr "Vérifier un Certificat"
+
+msgid "Première connexion ?"
+msgstr "Première connexion ?"
+
+msgid "Contactez l'administrateur système pour obtenir vos identifiants de connexion."
+msgstr "Contactez l'administrateur système pour obtenir vos identifiants de connexion."

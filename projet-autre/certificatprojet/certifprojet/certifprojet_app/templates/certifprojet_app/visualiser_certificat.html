@@ -1,0 +1,84 @@
+{% extends 'certifprojet_app/base.html' %}
+
+{% block page_title %}Visualiser le Certificat ou Attestation{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Visualisation du Certificat ou Attestation</h3>
+    <div class="btn-group">
+        <a href="{% url 'generer_certificat' certificat.id %}" class="btn btn-success">
+            <i class="fas fa-download me-2"></i>Télécharger PDF
+        </a>
+        <a href="{% url 'telecharger_attestation' certificat.id %}" class="btn btn-warning">
+            <i class="fas fa-file-pdf me-2"></i>Attestation PDF
+        </a>
+        <a href="{% url 'generer_attestation' certificat.id %}" class="btn btn-info" target="_blank">
+            <i class="fas fa-eye me-2"></i>Voir Attestation
+        </a>
+        <a href="{% url 'generer_certificat' certificat.id %}" class="btn btn-primary" target="_blank">
+            <i class="fas fa-file-alt me-2"></i>Ouvrir certificat
+        </a>
+    </div>    <a href="{% url 'liste_certificats' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Informations du Certificat ou Attestation</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-primary">Informations du Citoyen</h6>
+                <p><strong>Nom complet:</strong> {{ certificat.citoyen.prenom }} {{ certificat.citoyen.nom }}</p>
+                <p><strong>Date de naissance:</strong> {{ certificat.citoyen.date_naissance|date:"d/m/Y" }}</p>
+                <p><strong>Lieu de naissance:</strong> {{ certificat.citoyen.lieu_naissance }}</p>
+                <p><strong>Sexe:</strong> {{ certificat.citoyen.get_sexe_display }}</p>
+                <p><strong>Numéro CNI:</strong> {{ certificat.citoyen.numero_cni }}</p>
+                {% if certificat.citoyen.telephone %}
+                <p><strong>Téléphone:</strong> {{ certificat.citoyen.telephone }}</p>
+                {% endif %}
+                {% if certificat.citoyen.email %}
+                <p><strong>Email:</strong> {{ certificat.citoyen.email }}</p>
+                {% endif %}
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-primary">Informations de la Formation</h6>
+                <p><strong>Titre:</strong> {{ certificat.formation.titre }}</p>
+                <p><strong>Type:</strong> {{ certificat.formation.get_type_certification_display }}</p>
+                <p><strong>Décision:</strong> {{ certificat.formation.decision }}</p>
+                <p><strong>Domaine:</strong> {{ certificat.formation.domaine }}</p>
+                <p><strong>Durée:</strong> {{ certificat.formation.duree_heures }} heures</p>
+            </div>
+        </div>
+        
+        <hr>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <h6 class="text-primary">Période de Formation</h6>
+                <p><strong>Date de début:</strong> {{ certificat.date_debut|date:"d/m/Y" }}</p>
+                <p><strong>Date de fin:</strong> {{ certificat.date_fin|date:"d/m/Y" }}</p>
+            </div>
+            <div class="col-md-6">
+                <h6 class="text-primary">Informations du Certificat</h6>
+                <p><strong>Numéro:</strong> {{ certificat.numero_certificat }}</p>
+                <p><strong>Décision:</strong> {{ certificat.decision }}</p>
+                {% if certificat.mention %}
+                <p><strong>Mention:</strong> {{ certificat.get_mention_display }}</p>
+                {% endif %}
+                <p><strong>Date d'obtention:</strong> {{ certificat.date_obtention|date:"d/m/Y" }}</p>
+                <p><strong>Généré le:</strong> {{ certificat.genere_le|date:"d/m/Y H:i" }}</p>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="{% url 'generer_certificat' certificat.id %}" class="btn btn-success btn-lg">
+                <i class="fas fa-download me-2"></i>Télécharger le certificat PDF
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

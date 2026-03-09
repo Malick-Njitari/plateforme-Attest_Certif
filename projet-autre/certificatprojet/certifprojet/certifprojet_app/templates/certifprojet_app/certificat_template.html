@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Certificat de Réussite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            .certificate-container {
+                box-shadow: none;
+                margin: 0;
+                padding: 15mm;
+            }
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
+            background: linear-gradient(135deg, #007A5E 0%, #CE1126 50%, #FCD116 100%);
+            margin: 0;
+            padding: 10px;
+        }
+        
+        .certificate-container {
+            width: 210mm;
+            height: 297mm;
+            background: linear-gradient(to bottom, #ffffff 0%, #f9fdf7 100%);
+            margin: 0 auto;
+            padding: 0;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        /* Bande supérieure décorative - Couleurs du drapeau camerounais */
+        .top-banner {
+            background: linear-gradient(90deg, #007A5E 0%, #CE1126 50%, #FCD116 100%);
+            height: 8mm;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 8px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            font-size: 10px;
+            line-height: 1.6;
+            color: #2c3e50;
+            padding: 12mm 15mm;
+        }
+        
+        /* En-tête */
+        .header {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #CE1126;
+            text-align: center;
+        }
+        
+        .header-col {
+            flex: 1;
+            font-size: 9px;
+            line-height: 1.5;
+        }
+        
+        .header-title {
+            font-weight: 700;
+            font-size: 9px;
+            margin: 3px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #007A5E;
+        }
+        
+        .header-subtitle {
+            font-size: 8px;
+            margin: 2px 0;
+            color: #555;
+            font-style: italic;
+        }
+        
+        .dotted-line {
+            border-bottom: 1px dotted #999;
+            margin: 3px 0;
+            height: 0;
+        }
+        
+        /* Date */
+        .date-location {
+            text-align: right;
+            font-size: 10px;
+            margin: 10px 0 12px 0;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        /* Titre */
+        .main-title {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            margin: 10px 0 2px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #007A5E;
+            background: linear-gradient(90deg, #007A5E, #CE1126);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            text-align: center;
+            font-size: 10px;
+            font-style: italic;
+            margin-bottom: 10px;
+            color: #CE1126;
+            font-weight: 600;
+        }
+        
+        /* Corps */
+        .body {
+            flex: 1;
+            font-size: 10px;
+            line-height: 1.7;
+            text-align: justify;
+        }
+        
+        .section {
+            margin-bottom: 7px;
+        }
+        
+        .section p {
+            margin: 2px 0;
+        }
+        
+        .bilingual {
+            margin: 7px 0;
+            padding: 8px;
+            background: rgba(0, 122, 94, 0.05);
+            border-left: 3px solid #CE1126;
+            border-radius: 4px;
+        }
+        
+        .bilingual .fr {
+            margin-bottom: 3px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        .bilingual .en {
+            font-style: italic;
+            font-size: 9px;
+            margin-bottom: 0;
+            color: #555;
+        }
+        
+        .field {
+            display: inline;
+            border-bottom: 2px solid #CE1126;
+            padding: 0 3px;
+            min-width: 70px;
+            font-weight: 600;
+            color: #007A5E;
+        }
+        
+        .intro-text {
+            text-align: center;
+            font-weight: 700;
+            margin: 8px 0;
+            font-size: 11px;
+            color: #007A5E;
+            padding: 6px;
+            background: rgba(206, 17, 38, 0.1);
+            border-radius: 4px;
+        }
+        
+        /* Pied de page */
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 3px solid #CE1126;
+            font-size: 8px;
+            line-height: 1.4;
+        }
+        
+        .footer-section {
+            flex: 1;
+            text-align: center;
+        }
+        
+        .footer-section.left {
+            text-align: left;
+        }
+        
+        .footer-section.right {
+            text-align: right;
+        }
+        
+        .signature-line {
+            width: 90px;
+            height: 2px;
+            background: linear-gradient(90deg, #007A5E, #CE1126);
+            margin: 6px auto;
+            border-radius: 1px;
+        }
+        
+        .footer-section.right .signature-line {
+            margin-left: auto;
+            margin-right: 0;
+        }
+        
+        .footer-title {
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 8px;
+            margin-top: 3px;
+            color: #007A5E;
+        }
+        
+        .footer-subtitle {
+            font-size: 7px;
+            margin-top: 1px;
+            color: #666;
+        }
+        
+        /* Mention spéciale */
+        .mention-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #FCD116 0%, #CE1126 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 10px;
+            margin: 0 4px;
+            box-shadow: 0 4px 15px rgba(206, 17, 38, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="certificate-container">
+        <!-- Bande supérieure -->
+        <div class="top-banner">
+            ✓ CERTIFICAT OFFICIEL DE RÉUSSITE
+        </div>
+        
+        <div class="content">
+            <!-- En-tête bilingue -->
+            <div class="header">
+                <div class="header-col">
+                    <div class="header-title">REPUBLIQUE DU CAMEROUN</div>
+                    <div class="header-subtitle">Paix – Travail – Patrie</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-title">MINISTERE DE L'EMPLOI ET DE LA FORMATION PROFESSIONNELLE</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-subtitle">SECRETARIAT GENERAL</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-title">DIRECTION DE LA FORMATION ET DE L'ORIENTATION PROFESSIONNELLES</div>
+                </div>
+                <div class="header-col">
+                    <div class="header-title">REPUBLIC OF CAMEROON</div>
+                    <div class="header-subtitle">Peace-Work-Fatherland</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-title">MINISTRY OF EMPLOYMENT AND VOCATIONAL TRAINING</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-subtitle">SECRETARIAT GENERAL</div>
+                    <div class="dotted-line"></div>
+                    <div class="header-title">DEPARTMENT OF VOCATIONAL TRAINING AND GUIDANCE</div>
+                </div>
+            </div>
+            
+            <!-- Date -->
+            <div class="date-location">
+                Yaoundé, le {% now "d/m/Y" %}
+            </div>
+            
+            <!-- Titre -->
+            <div class="main-title">CERTIFICAT DE RÉUSSITE</div>
+            <div class="subtitle">N° {{ numero_certificat }} | CERTIFICATE OF SUCCESS</div>
+            
+            <!-- Corps -->
+            <div class="body">
+                <div class="section" style="text-align: center;">
+                    <p><strong>LE MINISTRE DE L'EMPLOI ET DE LA FORMATION PROFESSIONNELLE</strong></p>
+                    <p><strong>THE MINISTER OF EMPLOYMENT AND VOCATIONAL TRAINING</strong></p>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        Vu le procès-verbal de délibération des examens nationaux de fin de cycle de formation professionnelle, session de <span class="field">{{ session|default:date_obtention|date:"F Y" }}</span>,
+                    </div>
+                    <div class="en">
+                        Mindful of the minutes of deliberation of the <span class="field">{{ session|default:date_obtention|date:"F Y" }}</span> vocational training end-of-course national examinations,
+                    </div>
+                </div>
+                
+                <div class="intro-text">
+                    Atteste que / Certifies That
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Mme/Mlle/M :</strong> <span class="field">{{ citoyen.prenom|upper }} {{ citoyen.nom|upper }}</span><br>
+                        <strong>Né(e) le :</strong> <span class="field">{{ citoyen.date_naissance|date:"d/m/Y" }}</span> <strong>À :</strong> <span class="field">{{ citoyen.lieu_naissance|upper }}</span>
+                    </div>
+                    <div class="en">
+                        <strong>Mrs./Miss/Mr :</strong> <span class="field">{{ citoyen.prenom|upper }} {{ citoyen.nom|upper }}</span><br>
+                        <strong>Born on :</strong> <span class="field">{{ citoyen.date_naissance|date:"d/m/Y" }}</span> <strong>At :</strong> <span class="field">{{ citoyen.lieu_naissance|upper }}</span>
+                    </div>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Lieu de Naissance :</strong> <span class="field">{{ citoyen.lieu_naissance|upper }}</span>
+                    </div>
+                    <div class="en">
+                        <strong>Place of Birth :</strong> <span class="field">{{ citoyen.lieu_naissance|upper }}</span>
+                    </div>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Spécialité :</strong> <span class="field">{{ specialite|upper }}</span>
+                    </div>
+                    <div class="en">
+                        <strong>Speciality :</strong> <span class="field">{{ specialite|upper }}</span>
+                    </div>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Seuil de Réussite :</strong> <span class="field">80%</span>
+                    </div>
+                    <div class="en">
+                        <strong>Success Threshold :</strong> <span class="field">80%</span>
+                    </div>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Classification Professionnelle :</strong> <span class="field">{{ niveau|default:"5ème-6ème" }}</span> Catégorie (Code du Travail de la République du Cameroun)
+                    </div>
+                    <div class="en">
+                        <strong>Occupation Category :</strong> <span class="field">{{ niveau|default:"5th-6th" }}</span> Category (Labour Code of the Republic of Cameroon)
+                    </div>
+                </div>
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        <strong>Classification Internationale Type des Professions (CITP) :</strong> Niveau <span class="field">V</span>
+                    </div>
+                    <div class="en">
+                        <strong>International Standard Classification of Occupations (ISCO) :</strong> Level <span class="field">V</span>
+                    </div>
+                </div>
+                
+                {% if mention %}
+                <div class="section" style="text-align: center; margin: 8px 0;">
+                    <p>Distinction : <span class="mention-badge">{{ mention|upper }}</span></p>
+                </div>
+                {% endif %}
+                
+                <div class="section bilingual">
+                    <div class="fr">
+                        En foi de quoi le présent Certificat est établi et délivré pour servir et valoir ce que de droit.
+                    </div>
+                    <div class="en">
+                        In witness whereof this Certificate is issued to serve where and when necessary.
+                    </div>
+                </div>
+                
+                <div class="section" style="text-align: center; margin-top: 10px; font-size: 8px;">
+                    <p style="font-weight: bold; text-transform: uppercase; margin: 2px 0;">
+                        POUR LE MINISTRE DE L'EMPLOI ET DE LA FORMATION PROFESSIONNELLE<br>
+                        ET PAR DELEGATION LE DIRECTEUR DE LA FORMATION ET DE L'ORIENTATION PROFESSIONNELLES
+                    </p>
+                    <p style="font-style: italic; font-size: 7px; margin: 2px 0;">
+                        FOR THE MINISTER OF EMPLOYMENT AND VOCATIONAL TRAINING<br>
+                        AND BY DELEGATION THE DIRECTOR OF VOCATIONAL TRAINING AND GUIDANCE
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Pied de page -->
+            <div class="footer">
+                <div class="footer-section left">
+                    <div class="footer-title">Cachet</div>
+                    <div class="footer-subtitle">Seal</div>
+                </div>
+                
+                <div class="footer-section">
+                    <div style="font-size: 9px; font-weight: 600; color: #1e3c72;">Yaoundé, le {% now "d/m/Y" %}</div>
+                </div>
+                
+                <div class="footer-section right">
+                    <div class="signature-line"></div>
+                    <div class="footer-title">Signature</div>
+                    <div class="footer-subtitle">Autorité Compétente</div>
+                    <div class="footer-subtitle">Competent Authority</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

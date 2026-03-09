@@ -1,0 +1,1035 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.http import HttpResponse, JsonResponse
+from django.core.exceptions import ValidationError
+from django.template.loader import render_to_string
+from django.db.models import Q
+import uuid
+import random
+import string
+from .models import Utilisateur, Citoyen, Formation, Certificat
+import os
+from datetime import datetime
+from django.conf import settings
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import cm
+from reportlab.lib.colors import black, blue, darkblue, Color
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import ImageReader
+from io import BytesIO
+
+def page_connexion(request):
+    """Page de connexion pour l'administrateur et les utilisateurs"""
+    # Si l'utilisateur est déjà connecté, on le déconnecte pour forcer la connexion
+    if request.user.is_authenticated:
+        logout(request)
+        messages.info(request, 'Veuillez vous reconnecter pour accéder au système.')
+    
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        
+        print(f"DEBUG: Tentative de connexion avec username: {username}")
+        
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            print(f"DEBUG: Utilisateur authentifié: {user.username}")
+            if user.est_actif:
+                print(f"DEBUG: Utilisateur actif, connexion en cours...")
+                login(request, user)
+                messages.success(request, f'Bienvenue {user.get_full_name() or user.username}!')
+                return redirect('tableau_de_bord')
+            else:
+                print(f"DEBUG: Utilisateur inactif")
+                messages.error(request, 'Votre compte a été désactivé.')
+        else:
+            print(f"DEBUG: Échec d'authentification pour {username}")
+            messages.error(request, 'Nom d\'utilisateur ou mot de passe incorrect.')
+    
+    return render(request, 'certifprojet_app/connexion.html')
+
+def deconnexion(request):
+    """Déconnexion de l'utilisateur"""
+    logout(request)
+    messages.info(request, 'Vous avez été déconnecté avec succès.')
+    return redirect('page_connexion')
+
+@login_required
+def tableau_de_bord(request):
+    """Tableau de bord principal avec accès selon les rôles"""
+    context = {
+        'total_certificats': Certificat.objects.count(),
+        'total_citoyens': Citoyen.objects.count(),
+        'total_formations': Formation.objects.count(),
+        'total_utilisateurs': Utilisateur.objects.count(),
+        'certificats_recents': Certificat.objects.all().order_by('-genere_le')[:5],
+    }
+    
+    # Statistiques selon le rôle
+    if request.user.peut_voir_tous_certificats():
+        context['certificats_par_mois'] = Certificat.objects.all()
+    else:
+        # Pour l'instant, on ne filtre pas par créateur car la colonne n'existe pas encore
+        context['certificats_utilisateur'] = Certificat.objects.all()
+    
+    return render(request, 'certifprojet_app/tableau_de_bord.html', context)
+
+@login_required
+def liste_utilisateurs(request):
+    """Liste des utilisateurs (admin uniquement)"""
+    if not request.user.peut_creer_utilisateurs():
+        messages.error(request, 'Accès refusé. Vous n\'avez pas les droits nécessaires.')
+        return redirect('tableau_de_bord')
+    
+    utilisateurs = Utilisateur.objects.all().order_by('-date_creation')
+    paginator = Paginator(utilisateurs, 10)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+    
+    return render(request, 'certifprojet_app/liste_utilisateurs.html', {
+        'page_obj': page_obj,
+        'utilisateurs': utilisateurs
+    })
+
+@login_required
+def creer_utilisateur(request):
+    """Créer un nouvel utilisateur (admin uniquement)"""
+    if not request.user.peut_creer_utilisateurs():
+        messages.error(request, 'Accès refusé. Vous n\'avez pas les droits nécessaires.')
+        return redirect('tableau_de_bord')
+    
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        email = request.POST.get('email')
+        first_name = request.POST.get('first_name')
+        last_name = request.POST.get('last_name')
+        password = request.POST.get('password')
+        role = request.POST.get('role')
+        telephone = request.POST.get('telephone')
+        
+        # Vérification si l'utilisateur existe déjà
+        if Utilisateur.objects.filter(username=username).exists():
+            messages.error(request, 'Ce nom d\'utilisateur existe déjà.')
+            return render(request, 'certifprojet_app/creer_utilisateur.html')
+        
+        # Création de l'utilisateur
+        utilisateur = Utilisateur.objects.create_user(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            password=password,
+            role=role,
+            telephone=telephone,
+        )
+        
+        messages.success(request, f'L\'utilisateur {username} a été créé avec succès.')
+        return redirect('liste_utilisateurs')
+    
+    return render(request, 'certifprojet_app/creer_utilisateur.html')
+
+@login_required
+def modifier_utilisateur(request, utilisateur_id):
+    """Modifier un utilisateur (admin uniquement)"""
+    if not request.user.peut_creer_utilisateurs():
+        messages.error(request, 'Accès refusé. Vous n\'avez pas les droits nécessaires.')
+        return redirect('tableau_de_bord')
+    
+    utilisateur = get_object_or_404(Utilisateur, id=utilisateur_id)
+    
+    # Empêcher la modification de son propre compte par l'utilisateur lui-même
+    if utilisateur.id == request.user.id:
+        messages.error(request, 'Vous ne pouvez pas modifier votre propre compte. Seul le super administrateur peut le faire.')
+        return redirect('liste_utilisateurs')
+    
+    if request.method == 'POST':
+        utilisateur.email = request.POST.get('email', utilisateur.email)
+        utilisateur.first_name = request.POST.get('first_name', utilisateur.first_name)
+        utilisateur.last_name = request.POST.get('last_name', utilisateur.last_name)
+        utilisateur.role = request.POST.get('role', utilisateur.role)
+        utilisateur.telephone = request.POST.get('telephone', utilisateur.telephone)
+        utilisateur.est_actif = 'est_actif' in request.POST
+        
+        # Changement de mot de passe si fourni
+        password = request.POST.get('password')
+        if password:
+            utilisateur.set_password(password)
+        
+        utilisateur.save()
+        messages.success(request, f'L\'utilisateur {utilisateur.username} a été modifié avec succès.')
+        return redirect('liste_utilisateurs')
+    
+    return render(request, 'certifprojet_app/modifier_utilisateur.html', {
+        'utilisateur': utilisateur
+    })
+
+@login_required
+def supprimer_utilisateur(request, utilisateur_id):
+    """Supprimer un utilisateur (admin uniquement)"""
+    if not request.user.peut_creer_utilisateurs():
+        messages.error(request, 'Accès refusé. Vous n\'avez pas les droits nécessaires.')
+        return redirect('tableau_de_bord')
+    
+    utilisateur = get_object_or_404(Utilisateur, id=utilisateur_id)
+    
+    # Empêcher la suppression de soi-même
+    if utilisateur == request.user:
+        messages.error(request, 'Vous ne pouvez pas supprimer votre propre compte.')
+        return redirect('liste_utilisateurs')
+    
+    username = utilisateur.username
+    utilisateur.delete()
+    messages.success(request, f'L\'utilisateur {username} a été supprimé avec succès.')
+    return redirect('liste_utilisateurs')
+
+def liste_citoyens(request):
+    """Liste de tous les citoyens"""
+    citoyens = Citoyen.objects.all().order_by('nom', 'prenom')
+    return render(request, 'certifprojet_app/liste_citoyens.html', {'citoyens': citoyens})
+
+def liste_certificats(request):
+    """Liste de tous les certificats"""
+    certificats = Certificat.objects.select_related('citoyen', 'formation').order_by('-genere_le')
+    return render(request, 'certifprojet_app/liste_certificats.html', {'certificats': certificats})
+
+def generer_certificat(request, certificat_id):
+    """Génère et affiche le PDF d'un certificat avec options de téléchargement et d'impression"""
+    certificat = get_object_or_404(Certificat, id=certificat_id)
+    
+    # Créer le buffer PDF
+    buffer = BytesIO()
+    p = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    
+    # Couleurs du drapeau camerounais
+    vert = (0.094, 0.545, 0.196)  # RGB pour vert
+    rouge = (0.906, 0.149, 0.255)  # RGB pour rouge  
+    jaune = (1.0, 0.843, 0.0)      # RGB pour jaune
+    
+    # Fond avec bordure décorative
+    p.setStrokeColor(black)
+    p.setLineWidth(3)
+    p.rect(1*cm, 1*cm, width - 2*cm, height - 2*cm)
+    
+    # Bordure intérieure dorée
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.rect(1.2*cm, 1.2*cm, width - 2.4*cm, height - 2.4*cm)
+    
+    # Drapeau du Cameroun avec image
+    try:
+        drapeau_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'drapeau_cameroon.png')
+        if os.path.exists(drapeau_path) and os.path.getsize(drapeau_path) > 100:
+            drapeau_img = ImageReader(drapeau_path)
+            p.drawImage(drapeau_img, width - 5*cm, height - 4*cm, 3*cm, 2*cm, preserveAspectRatio=True)
+        else:
+            # Si l'image n'existe pas ou est vide, dessiner le drapeau avec canvas
+            drapeau_x = width - 4*cm
+            drapeau_y = height - 3*cm
+            drapeau_largeur = 2.5*cm
+            drapeau_hauteur = 1.5*cm
+            
+            # Bandes verticales du drapeau
+            p.setFillColor(vert)
+            p.rect(drapeau_x, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            p.setFillColor(jaune)
+            p.rect(drapeau_x + drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            p.setFillColor(rouge)
+            p.rect(drapeau_x + 2*drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            
+            # Étoile jaune au centre du drapeau
+            p.setFillColor(jaune)
+            etoile_x = drapeau_x + drapeau_largeur/2
+            etoile_y = drapeau_y + drapeau_hauteur/2
+            p.setFont("Helvetica", 16)
+            p.drawCentredString(etoile_x, etoile_y, "★")
+    except Exception as e:
+        # En cas d'erreur avec l'image, utiliser le dessin par défaut
+        drapeau_x = width - 4*cm
+        drapeau_y = height - 3*cm
+        drapeau_largeur = 2.5*cm
+        drapeau_hauteur = 1.5*cm
+        
+        # Bandes verticales du drapeau
+        p.setFillColor(vert)
+        p.rect(drapeau_x, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(jaune)
+        p.rect(drapeau_x + drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(rouge)
+        p.rect(drapeau_x + 2*drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        
+        # Étoile jaune au centre du drapeau
+        p.setFillColor(jaune)
+        etoile_x = drapeau_x + drapeau_largeur/2
+        etoile_y = drapeau_y + drapeau_hauteur/2
+        p.setFont("Helvetica", 16)
+        p.drawCentredString(etoile_x, etoile_y, "★")
+    
+    # En-tête avec design amélioré
+    p.setFillColor(vert)
+    p.setFont("Helvetica-Bold", 14)
+    p.drawCentredString(width/2, height - 3.5*cm, "RÉPUBLIQUE DU CAMEROUN")
+    
+    p.setFillColor(black)
+    p.setFont("Helvetica-Bold", 12)
+    p.drawCentredString(width/2, height - 4*cm, "MINISTÈRE DE L'EMPLOI ET DE LA FORMATION PROFESSIONNELLE")
+    
+    # Ligne de séparation décorative
+    p.setStrokeColor(vert)
+    p.setLineWidth(2)
+    p.line(3*cm, height - 4.5*cm, width - 3*cm, height - 4.5*cm)
+    
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.line(3*cm, height - 4.6*cm, width - 3*cm, height - 4.6*cm)
+    
+    # Titre du certificat sans cadre
+    p.setFillColor(rouge)
+    p.setFont("Helvetica-Bold", 20)
+    type_certif = certificat.formation.get_type_certification_display()
+    p.drawCentredString(width/2, height - 7*cm, type_certif.upper())
+    
+    # Texte principal avec mise en page améliorée
+    p.setFillColor(black)
+    p.setFont("Helvetica", 13)
+    
+    # Texte d'introduction
+    texte_intro = "Le Ministère de l'Emploi et de la Formation Professionnelle, par la présente certifie que :"
+    p.drawCentredString(width/2, height - 9.5*cm, texte_intro)
+    
+    # Informations du citoyen avec encadrement
+    info_y = height - 11*cm
+    p.setFont("Helvetica-Bold", 14)
+    p.setFillColor(vert)
+    citoyen_info = f"{certificat.citoyen.prenom.upper()} {certificat.citoyen.nom.upper()}"
+    p.drawCentredString(width/2, info_y, citoyen_info)
+    
+    p.setFont("Helvetica", 11)
+    p.setFillColor(black)
+    p.drawCentredString(width/2, info_y - 0.7*cm, f"Né(e) le {certificat.citoyen.date_naissance.strftime('%d/%m/%Y')} à {certificat.citoyen.lieu_naissance}")
+    p.drawCentredString(width/2, info_y - 1.4*cm, f"Titulaire de la Carte Nationale d'Identité N° : {certificat.citoyen.numero_cni}")
+    
+    # Ligne de séparation
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.line(4*cm, info_y - 2*cm, width - 4*cm, info_y - 2*cm)
+    
+    # Section formation
+    p.setFont("Helvetica-Bold", 12)
+    
+    # Adapter le texte et la couleur selon la décision
+    if certificat.decision == 'Admis':
+        section_text = "A SUIVI AVEC SUCCÈS LA FORMATION SUIVANTE :"
+        p.setFillColor(rouge)  # Rouge pour le succès
+    else:
+        section_text = "N'A PAS RÉUSSI LA FORMATION SUIVANTE :"
+        p.setFillColor(Color(0.8, 0.2, 0.2))  # Rouge plus foncé pour l'échec
+    
+    p.drawCentredString(width/2, info_y - 2.8*cm, section_text)
+    
+    p.setFont("Helvetica-Bold", 13)
+    p.setFillColor(black)
+    p.drawCentredString(width/2, info_y - 3.8*cm, certificat.formation.titre.upper())
+    
+    p.setFont("Helvetica", 11)
+    formation_details = [
+        f"Décision : {certificat.decision}",
+        f"Durée : {certificat.formation.duree_heures} heures",
+        f"Domaine : {certificat.formation.domaine}",
+        f"Type : {certificat.formation.get_type_certification_display()}"
+    ]
+    
+    for i, detail in enumerate(formation_details):
+        p.drawCentredString(width/2, info_y - 4.5*cm - i*0.6*cm, detail)
+    
+    # Dates
+    p.setFont("Helvetica", 11)
+    p.drawCentredString(width/2, info_y - 7.5*cm, f"Du {certificat.date_debut.strftime('%d/%m/%Y')} au {certificat.date_fin.strftime('%d/%m/%Y')}")
+    
+    # Mention sans cadre
+    if certificat.decision == 'Admis' and certificat.mention:
+        p.setFillColor(vert)
+        p.setFont("Helvetica-Bold", 12)
+        mention_texte = f"MENTION : {certificat.get_mention_display()}"
+        p.drawCentredString(width/2, info_y - 8.5*cm, mention_texte)
+    
+    # Numéro de certificat
+    p.setFillColor(black)
+    p.setFont("Helvetica-Bold", 10)
+    p.drawString(3*cm, 4*cm, f"Numéro de certificat : {certificat.numero_certificat}")
+    
+    # Date de génération
+    p.setFont("Helvetica", 10)
+    p.drawString(3*cm, 3.5*cm, f"Délivré à Yaoundé, le {certificat.date_obtention.strftime('%d/%m/%Y')}")
+    
+    # Signature avec grand espace pour ministre/secrétaire
+    signature_x = width - 7*cm
+    signature_y = 2*cm  # Plus bas pour plus d'espace
+    
+    # Ligne de signature pour ministre/secrétaire (plus longue)
+    p.setStrokeColor(black)
+    p.setLineWidth(1)
+    p.line(signature_x - 1.5*cm, signature_y, signature_x + 3*cm, signature_y)
+    
+    p.setFont("Helvetica", 9)
+    p.drawCentredString(signature_x + 0.75*cm, signature_y - 0.3*cm, "Signature")
+    p.drawCentredString(signature_x + 0.75*cm, signature_y - 0.6*cm, "Ministre/Secrétaire")
+    p.drawCentredString(signature_x + 0.75*cm, signature_y - 0.9*cm, "Autorité Compétente")
+    
+    # Espace pour enseignant (plus grand aussi)
+    enseignant_x = 3*cm
+    p.line(enseignant_x - 0.5*cm, signature_y, enseignant_x + 3*cm, signature_y)
+    p.drawCentredString(enseignant_x + 1.25*cm, signature_y - 0.3*cm, "Signature")
+    p.drawCentredString(enseignant_x + 1.25*cm, signature_y - 0.6*cm, "Enseignant")
+    p.drawCentredString(enseignant_x + 1.25*cm, signature_y - 0.9*cm, "Formateur")
+    
+    # Finaliser le PDF
+    p.save()
+    
+    # Sauvegarder le PDF
+    pdf_content = buffer.getvalue()
+    buffer.close()
+    
+    # Afficher le PDF dans le navigateur (inline) au lieu de télécharger
+    filename = f"certificat_{certificat.numero_certificat}.pdf"
+    response = HttpResponse(pdf_content, content_type='application/pdf')
+    response['Content-Disposition'] = f'inline; filename="{filename}"'
+    return response
+
+def visualiser_certificat(request, certificat_id):
+    """Affiche une page de visualisation avec options de téléchargement et d'impression"""
+    certificat = get_object_or_404(Certificat, id=certificat_id)
+    return render(request, 'certifprojet_app/visualiser_certificat.html', {'certificat': certificat})
+
+def generer_attestation(request, certificat_id):
+    """Génère une attestation au format 11x7 avec QR code"""
+    certificat = get_object_or_404(Certificat, id=certificat_id)
+    
+    # Générer le QR code
+    import qrcode
+    from io import BytesIO
+    import base64
+    
+    # URL de vérification
+    verification_url = request.build_absolute_uri(f'/verifier/?cert={certificat.numero_certificat}')
+    
+    # Créer le QR code
+    qr = qrcode.QRCode(
+        version=1,
+        box_size=3,
+        border=1,
+    )
+    qr.add_data(verification_url)
+    qr.make(fit=True)
+    
+    qr_img = qr.make_image(fill_color="black", back_color="white")
+    
+    # Convertir en base64 pour l'affichage
+    buffer = BytesIO()
+    qr_img.save(buffer, format='PNG')
+    qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+    
+    # Préparer les données pour le template
+    context = {
+        'certificat': certificat,
+        'citoyen': certificat.citoyen,
+        'formation': certificat.formation,
+        'numero_certificat': certificat.numero_certificat,
+        'decision': certificat.decision,
+        'decision_class': 'decision-admis' if certificat.decision == 'Admis' else 'decision-echec',
+        'date_debut': certificat.date_debut,
+        'date_fin': certificat.date_fin,
+        'date_obtention': certificat.date_obtention,
+        'get_mention_display': certificat.get_mention_display() if certificat.mention else '',
+        'qr_code': qr_base64,
+        'verification_url': verification_url,
+    }
+    
+    return render(request, 'certifprojet_app/attestation_template.html', context)
+
+def telecharger_attestation(request, certificat_id):
+    """Télécharge l'attestation au format PDF"""
+    certificat = get_object_or_404(Certificat, id=certificat_id)
+    
+    # Générer le QR code
+    import qrcode
+    from io import BytesIO
+    import base64
+    
+    # URL de vérification
+    verification_url = request.build_absolute_uri(f'/verifier/?cert={certificat.numero_certificat}')
+    
+    # Créer le QR code
+    qr = qrcode.QRCode(
+        version=1,
+        box_size=3,
+        border=1,
+    )
+    qr.add_data(verification_url)
+    qr.make(fit=True)
+    
+    qr_img = qr.make_image(fill_color="black", back_color="white")
+    
+    # Convertir en base64 pour l'affichage
+    buffer = BytesIO()
+    qr_img.save(buffer, format='PNG')
+    qr_base64 = base64.b64encode(buffer.getvalue()).decode()
+    
+    # Préparer les données pour le template
+    context = {
+        'certificat': certificat,
+        'citoyen': certificat.citoyen,
+        'formation': certificat.formation,
+        'numero_certificat': certificat.numero_certificat,
+        'decision': certificat.decision,
+        'decision_class': 'decision-admis' if certificat.decision == 'Admis' else 'decision-echec',
+        'date_debut': certificat.date_debut,
+        'date_fin': certificat.date_fin,
+        'date_obtention': certificat.date_obtention,
+        'get_mention_display': certificat.get_mention_display() if certificat.mention else '',
+        'qr_code': qr_base64,
+        'verification_url': verification_url,
+    }
+    
+    # Rendre le template HTML
+    html_content = render_to_string('certifprojet_app/attestation_template.html', context, request=request)
+    
+    # Convertir HTML en PDF
+    try:
+        import pdfkit
+        
+        # Options PDF pour une meilleure qualité
+        options = {
+            'page-size': 'A4',
+            'margin-top': '1.5cm',
+            'margin-right': '1.5cm',
+            'margin-bottom': '1.5cm',
+            'margin-left': '1.5cm',
+            'encoding': 'UTF-8',
+            'no-outline': None,
+            'enable-local-file-access': None,
+            'javascript-delay': 1000,
+            'load-error-handling': 'ignore',
+            'load-media-error-handling': 'ignore'
+        }
+        
+        # Générer le PDF
+        pdf_content = pdfkit.from_string(html_content, False, options=options)
+        
+        # Créer la réponse HTTP
+        response = HttpResponse(pdf_content, content_type='application/pdf')
+        filename = f"attestation_{certificat.citoyen.nom}_{certificat.citoyen.prenom}_{certificat.date_obtention.strftime('%Y%m%d')}.pdf"
+        response['Content-Disposition'] = f'attachment; filename="{filename}"'
+        
+        return response
+        
+    except ImportError:
+        # Si pdfkit n'est pas installé, retourner le HTML
+        return render(request, 'certifprojet_app/attestation_template.html', context)
+
+def verifier_certificat(request):
+    """Page de vérification des certificats via QR code"""
+    # Vérifier si le numéro vient du QR code (paramètre GET)
+    cert_param = request.GET.get('cert', '').strip()
+    
+    if cert_param:
+        # Redirection vers la vérification avec le numéro du QR code
+        certificat = get_object_or_404(Certificat, numero_certificat=cert_param)
+        return render(request, 'certifprojet_app/verification_result.html', {
+            'certificat': certificat,
+            'valide': True,
+            'from_qr': True
+        })
+    
+    if request.method == 'POST':
+        numero_certificat = request.POST.get('numero_certificat', '').strip()
+        
+        if numero_certificat:
+            try:
+                certificat = Certificat.objects.get(numero_certificat=numero_certificat)
+                return render(request, 'certifprojet_app/verification_result.html', {
+                    'certificat': certificat,
+                    'valide': True
+                })
+            except Certificat.DoesNotExist:
+                return render(request, 'certifprojet_app/verification_result.html', {
+                    'valide': False,
+                    'numero': numero_certificat
+                })
+    
+    return render(request, 'certifprojet_app/verifier_certificat.html')
+
+def telecharger_certificat(request, certificat_id):
+    """Télécharge le PDF d'un certificat"""
+    certificat = get_object_or_404(Certificat, id=certificat_id)
+    
+    # Générer le PDF à chaque fois (pas de sauvegarde dans la base de données)
+    # Générer le PDF avec le même design embelli
+    buffer = BytesIO()
+    p = canvas.Canvas(buffer, pagesize=A4)
+    width, height = A4
+    
+    # Couleurs du drapeau camerounais
+    vert = (0.094, 0.545, 0.196)  # RGB pour vert
+    rouge = (0.906, 0.149, 0.255)  # RGB pour rouge  
+    jaune = (1.0, 0.843, 0.0)      # RGB pour jaune
+    
+    # Fond avec bordure décorative
+    p.setStrokeColor(black)
+    p.setLineWidth(3)
+    p.rect(1*cm, 1*cm, width - 2*cm, height - 2*cm)
+    
+    # Bordure intérieure dorée
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.rect(1.2*cm, 1.2*cm, width - 2.4*cm, height - 2.4*cm)
+    
+    # Drapeau du Cameroun avec image
+    try:
+        drapeau_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'drapeau_cameroon.png')
+        if os.path.exists(drapeau_path):
+            drapeau_img = ImageReader(drapeau_path)
+            p.drawImage(drapeau_img, width - 5*cm, height - 4*cm, 3*cm, 2*cm, preserveAspectRatio=True)
+        else:
+            # Si l'image n'existe pas, dessiner le drapeau avec canvas
+            drapeau_x = width - 4*cm
+            drapeau_y = height - 3*cm
+            drapeau_largeur = 2.5*cm
+            drapeau_hauteur = 1.5*cm
+            
+            # Bandes verticales du drapeau
+            p.setFillColor(vert)
+            p.rect(drapeau_x, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            p.setFillColor(jaune)
+            p.rect(drapeau_x + drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            p.setFillColor(rouge)
+            p.rect(drapeau_x + 2*drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+            
+            # Étoile jaune au centre du drapeau
+            p.setFillColor(jaune)
+            etoile_x = drapeau_x + drapeau_largeur/2
+            etoile_y = drapeau_y + drapeau_hauteur/2
+            p.setFont("Helvetica", 16)
+            p.drawCentredString(etoile_x, etoile_y, "★")
+    except Exception as e:
+        # En cas d'erreur avec l'image, utiliser le dessin par défaut
+        drapeau_x = width - 4*cm
+        drapeau_y = height - 3*cm
+        drapeau_largeur = 2.5*cm
+        drapeau_hauteur = 1.5*cm
+        
+        # Bandes verticales du drapeau
+        p.setFillColor(vert)
+        p.rect(drapeau_x, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(jaune)
+        p.rect(drapeau_x + drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(rouge)
+        p.rect(drapeau_x + 2*drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        
+        # Étoile jaune au centre du drapeau
+        p.setFillColor(jaune)
+        etoile_x = drapeau_x + drapeau_largeur/2
+        etoile_y = drapeau_y + drapeau_hauteur/2
+        p.setFont("Helvetica", 16)
+        p.drawCentredString(etoile_x, etoile_y, "★")
+    
+    except Exception as e:
+        # En cas d'erreur avec l'image, utiliser le dessin par défaut
+        drapeau_x = width - 4*cm
+        drapeau_y = height - 3*cm
+        drapeau_largeur = 2.5*cm
+        drapeau_hauteur = 1.5*cm
+        
+        # Bandes verticales du drapeau
+        p.setFillColor(vert)
+        p.rect(drapeau_x, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(jaune)
+        p.rect(drapeau_x + drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        p.setFillColor(rouge)
+        p.rect(drapeau_x + 2*drapeau_largeur/3, drapeau_y, drapeau_largeur/3, drapeau_hauteur)
+        
+        # Étoile jaune au centre du drapeau
+        p.setFillColor(jaune)
+        etoile_x = drapeau_x + drapeau_largeur/2
+        etoile_y = drapeau_y + drapeau_hauteur/2
+        p.setFont("Helvetica", 16)
+        p.drawCentredString(etoile_x, etoile_y, "★")
+    
+    # En-tête avec design amélioré
+    p.setFillColor(vert)
+    p.setFont("Helvetica-Bold", 14)
+    p.drawCentredString(width/2, height - 3.5*cm, "RÉPUBLIQUE DU CAMEROUN")
+    
+    p.setFillColor(black)
+    p.setFont("Helvetica-Bold", 12)
+    p.drawCentredString(width/2, height - 4*cm, "MINISTÈRE DE L'EMPLOI ET DE LA FORMATION PROFESSIONNELLE")
+    
+    # Ligne de séparation décorative
+    p.setStrokeColor(vert)
+    p.setLineWidth(2)
+    p.line(3*cm, height - 4.5*cm, width - 3*cm, height - 4.5*cm)
+    
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.line(3*cm, height - 4.6*cm, width - 3*cm, height - 4.6*cm)
+    
+    # Titre du certificat sans cadre
+    p.setFillColor(rouge)
+    p.setFont("Helvetica-Bold", 20)
+    type_certif = certificat.formation.get_type_certification_display()
+    p.drawCentredString(width/2, height - 7*cm, type_certif.upper())
+    
+    # Texte principal avec mise en page améliorée
+    p.setFillColor(black)
+    p.setFont("Helvetica", 13)
+    
+    # Texte d'introduction
+    texte_intro = "Le Ministère de l'Emploi et de la Formation Professionnelle, par la présente certifie que :"
+    p.drawCentredString(width/2, height - 9.5*cm, texte_intro)
+    
+    # Informations du citoyen avec encadrement
+    info_y = height - 11*cm
+    p.setFont("Helvetica-Bold", 14)
+    p.setFillColor(vert)
+    citoyen_info = f"{certificat.citoyen.prenom.upper()} {certificat.citoyen.nom.upper()}"
+    p.drawCentredString(width/2, info_y, citoyen_info)
+    
+    p.setFont("Helvetica", 11)
+    p.setFillColor(black)
+    p.drawCentredString(width/2, info_y - 0.7*cm, f"Né(e) le {certificat.citoyen.date_naissance.strftime('%d/%m/%Y')} à {certificat.citoyen.lieu_naissance}")
+    p.drawCentredString(width/2, info_y - 1.4*cm, f"Titulaire de la Carte Nationale d'Identité N° : {certificat.citoyen.numero_cni}")
+    
+    # Ligne de séparation
+    p.setStrokeColor(jaune)
+    p.setLineWidth(1)
+    p.line(4*cm, info_y - 2*cm, width - 4*cm, info_y - 2*cm)
+    
+    # Section formation
+    p.setFont("Helvetica-Bold", 12)
+    
+    # Adapter le texte et la couleur selon la décision
+    if certificat.decision == 'Admis':
+        section_text = "A SUIVI AVEC SUCCÈS LA FORMATION SUIVANTE :"
+        p.setFillColor(rouge)  # Rouge pour le succès
+    else:
+        section_text = "N'A PAS RÉUSSI LA FORMATION SUIVANTE :"
+        p.setFillColor(Color(0.8, 0.2, 0.2))  # Rouge plus foncé pour l'échec
+    
+    p.drawCentredString(width/2, info_y - 2.8*cm, section_text)
+    
+    p.setFont("Helvetica-Bold", 13)
+    p.setFillColor(black)
+    p.drawCentredString(width/2, info_y - 3.8*cm, certificat.formation.titre.upper())
+    
+    p.setFont("Helvetica", 11)
+    formation_details = [
+        f"Décision : {certificat.decision}",
+        f"Durée : {certificat.formation.duree_heures} heures",
+        f"Domaine : {certificat.formation.domaine}",
+        f"Type : {certificat.formation.get_type_certification_display()}"
+    ]
+    
+    for i, detail in enumerate(formation_details):
+        p.drawCentredString(width/2, info_y - 4.5*cm - i*0.6*cm, detail)
+    
+    # Dates
+    p.setFont("Helvetica", 11)
+    p.drawCentredString(width/2, info_y - 7.5*cm, f"Du {certificat.date_debut.strftime('%d/%m/%Y')} au {certificat.date_fin.strftime('%d/%m/%Y')}")
+    
+    # Mention sans cadre
+    if certificat.decision == 'Admis' and certificat.mention:
+        p.setFillColor(vert)
+        p.setFont("Helvetica-Bold", 12)
+        mention_texte = f"MENTION : {certificat.get_mention_display()}"
+        p.drawCentredString(width/2, info_y - 8.5*cm, mention_texte)
+    
+    # Numéro de certificat
+    p.setFillColor(black)
+    p.setFont("Helvetica-Bold", 10)
+    p.drawString(3*cm, 4*cm, f"Numéro de certificat : {certificat.numero_certificat}")
+    
+    # Date de génération
+    p.setFont("Helvetica", 10)
+    p.drawString(3*cm, 3.5*cm, f"Délivré à Yaoundé, le {certificat.date_obtention.strftime('%d/%m/%Y')}")
+    
+    # Finaliser le PDF
+    p.save()
+    pdf_content = buffer.getvalue()
+    buffer.close()
+    
+        # Cadre autour du titre
+        p.setStrokeColor(rouge)
+        p.setLineWidth(1)
+        titre_largeur = 8*cm
+        titre_hauteur = 1.2*cm
+        p.rect((width - titre_largeur)/2, height - 7.6*cm, titre_largeur, titre_hauteur)
+        
+        # Texte principal avec mise en page améliorée
+        p.setFillColor(black)
+        p.setFont("Helvetica", 13)
+        
+        # Texte d'introduction
+        texte_intro = "Le Ministère de l'Emploi et de la Formation Professionnelle, par la présente certifie que :"
+        p.drawCentredString(width/2, height - 9.5*cm, texte_intro)
+        
+        # Informations du citoyen avec encadrement
+        info_y = height - 11*cm
+        p.setFont("Helvetica-Bold", 14)
+        p.setFillColor(vert)
+        citoyen_info = f"{certificat.citoyen.prenom.upper()} {certificat.citoyen.nom.upper()}"
+        p.drawCentredString(width/2, info_y, citoyen_info)
+        
+        p.setFont("Helvetica", 11)
+        p.setFillColor(black)
+        p.drawCentredString(width/2, info_y - 0.7*cm, f"Né(e) le {certificat.citoyen.date_naissance.strftime('%d/%m/%Y')} à {certificat.citoyen.lieu_naissance}")
+        p.drawCentredString(width/2, info_y - 1.4*cm, f"Titulaire de la Carte Nationale d'Identité N° : {certificat.citoyen.numero_cni}")
+        
+        # Ligne de séparation
+        p.setStrokeColor(jaune)
+        p.setLineWidth(1)
+        p.line(4*cm, info_y - 2*cm, width - 4*cm, info_y - 2*cm)
+        
+        # Section formation
+        p.setFont("Helvetica-Bold", 12)
+        
+        # Adapter le texte et la couleur selon la décision
+        if certificat.decision == 'Admis':
+            section_text = "A SUIVI AVEC SUCCÈS LA FORMATION SUIVANTE :"
+            p.setFillColor(rouge)  # Rouge pour le succès
+        else:
+            section_text = "N'A PAS RÉUSSI LA FORMATION SUIVANTE :"
+            p.setFillColor(Color(0.8, 0.2, 0.2))  # Rouge plus foncé pour l'échec
+        
+        p.drawCentredString(width/2, info_y - 2.8*cm, section_text)
+        
+        p.setFont("Helvetica-Bold", 13)
+        p.setFillColor(black)
+        p.drawCentredString(width/2, info_y - 3.8*cm, certificat.formation.titre.upper())
+        
+        p.setFont("Helvetica", 11)
+        formation_details = [
+            f"Décision : {certificat.decision}",
+            f"Durée : {certificat.formation.duree_heures} heures",
+            f"Domaine : {certificat.formation.domaine}",
+            f"Type : {certificat.formation.get_type_certification_display()}"
+        ]
+        
+        for i, detail in enumerate(formation_details):
+            p.drawCentredString(width/2, info_y - 4.5*cm - i*0.6*cm, detail)
+        
+        # Dates
+        p.setFont("Helvetica", 11)
+        p.drawCentredString(width/2, info_y - 7.5*cm, f"Du {certificat.date_debut.strftime('%d/%m/%Y')} au {certificat.date_fin.strftime('%d/%m/%Y')}")
+        
+        # Mention avec cadre
+        if certificat.decision == 'Admis' and certificat.mention:
+            p.setFillColor(vert)
+            p.setFont("Helvetica-Bold", 12)
+            mention_texte = f"MENTION : {certificat.get_mention_display()}"
+            p.drawCentredString(width/2, info_y - 8.5*cm, mention_texte)
+            
+            # Cadre mention
+            p.setStrokeColor(vert)
+            p.setLineWidth(1)
+            mention_largeur = 4*cm
+            p.rect((width - mention_largeur)/2, info_y - 8.8*cm, mention_largeur, 0.8*cm)
+        
+        # Numéro de certificat
+        p.setFillColor(black)
+        p.setFont("Helvetica-Bold", 10)
+        p.drawString(3*cm, 4*cm, f"Numéro de certificat : {certificat.numero_certificat}")
+        
+        # Date de génération
+        p.setFont("Helvetica", 10)
+        p.drawString(3*cm, 3.5*cm, f"Délivré à {certificat.citoyen.lieu_naissance}, le {certificat.date_obtention.strftime('%d/%m/%Y')}")
+        
+        # Signature avec cadre
+        signature_x = width - 6*cm
+        signature_y = 3*cm
+        
+        p.setStrokeColor(black)
+        p.setLineWidth(1)
+        p.rect(signature_x - 1*cm, signature_y - 1.5*cm, 4*cm, 2*cm)
+        
+        p.line(signature_x, signature_y, signature_x + 2*cm, signature_y)
+        p.setFont("Helvetica", 9)
+        p.drawCentredString(signature_x + 1*cm, signature_y - 0.3*cm, "Signature")
+        p.drawCentredString(signature_x + 1*cm, signature_y - 0.6*cm, "Autorité Compétente")
+        p.drawCentredString(signature_x + 1*cm, signature_y - 0.9*cm, "Ministère de l'Emploi")
+        
+        # Cachet simulé
+        p.setStrokeColor(rouge)
+        p.setLineWidth(2)
+        p.circle(signature_x + 1*cm, signature_y + 1.5*cm, 0.8*cm)
+        p.setFont("Helvetica-Bold", 8)
+        p.setFillColor(rouge)
+        p.drawCentredString(signature_x + 1*cm, signature_y + 1.5*cm, "CERTIFIÉ")
+        
+        # Filigrane (watermark)
+        from reportlab.lib.colors import Color
+        p.setFillColor(Color(0.9, 0.9, 0.9))  # Gris très clair
+        p.setFont("Helvetica-Bold", 48)
+        p.saveState()
+        p.translate(width/2, height/2)
+        p.rotate(45)
+        p.drawCentredString(0, 0, "MINISTÈRE CAMEROUN")
+        p.restoreState()
+        
+        p.save()
+        pdf_content = buffer.getvalue()
+        buffer.close()
+    
+    # Forcer le téléchargement
+    filename = f"certificat_{certificat.numero_certificat}.pdf"
+    response = HttpResponse(pdf_content, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
+
+def creer_certificat(request):
+    """Crée un nouveau certificat"""
+    if request.method == 'POST':
+        citoyen_id = request.POST.get('citoyen')
+        formation_id = request.POST.get('formation')
+        date_debut = request.POST.get('date_debut')
+        date_fin = request.POST.get('date_fin')
+        decision = request.POST.get('decision', 'Admis')
+        mention = request.POST.get('mention', 'Satisfaisant')
+        
+        citoyen = get_object_or_404(Citoyen, id=citoyen_id)
+        formation = get_object_or_404(Formation, id=formation_id)
+        
+        # Validation des dates
+        try:
+            date_debut_obj = datetime.strptime(date_debut, '%Y-%m-%d').date()
+            date_fin_obj = datetime.strptime(date_fin, '%Y-%m-%d').date()
+            
+            if date_fin_obj < date_debut_obj:
+                return JsonResponse({
+                    'success': False, 
+                    'error': 'La date de fin ne peut pas être antérieure à la date de début'
+                })
+                
+        except ValueError:
+            return JsonResponse({
+                'success': False, 
+                'error': 'Format de date invalide. Utilisez le format AAAA-MM-JJ'
+            })
+        
+        # Générer un numéro de certificat unique
+        numero = f"CERT-{datetime.now().strftime('%Y%m%d')}-{Certificat.objects.count() + 1:04d}"
+        
+        certificat = Certificat.objects.create(
+            citoyen=citoyen,
+            formation=formation,
+            date_debut=date_debut_obj,
+            date_fin=date_fin_obj,
+            numero_certificat=numero,
+            decision=decision,
+            mention=mention if decision == 'Admis' else ''
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'certificat_id': str(certificat.id),
+            'numero_certificat': certificat.numero_certificat
+        })
+    
+    citoyens = Citoyen.objects.all().order_by('nom', 'prenom')
+    formations = Formation.objects.all().order_by('titre')
+    
+    return render(request, 'certifprojet_app/creer_certificat.html', {
+        'citoyens': citoyens,
+        'formations': formations
+    })
+
+@login_required
+def ajouter_citoyen(request):
+    """Ajoute un nouveau citoyen"""
+    if request.method == 'POST':
+        try:
+            nom = request.POST.get('nom')
+            prenom = request.POST.get('prenom')
+            date_naissance = request.POST.get('date_naissance')
+            lieu_naissance = request.POST.get('lieu_naissance')
+            sexe = request.POST.get('sexe')
+            telephone = request.POST.get('telephone', '')
+            email = request.POST.get('email', '')
+            numero_cni = request.POST.get('numero_cni')
+            
+            # Debug: afficher les données reçues
+            print(f"Données reçues: nom={nom}, prenom={prenom}, date_naissance={date_naissance}, lieu_naissance={lieu_naissance}, sexe={sexe}, numero_cni={numero_cni}")
+            
+            # Validation des champs obligatoires
+            if not all([nom, prenom, date_naissance, lieu_naissance, sexe, numero_cni]):
+                messages.error(request, 'Tous les champs obligatoires doivent être remplis')
+                return render(request, 'certifprojet_app/ajouter_citoyen.html')
+            
+            # Validation et conversion de la date
+            try:
+                date_obj = datetime.strptime(date_naissance, '%Y-%m-%d').date()
+            except ValueError:
+                messages.error(request, f'Format de date invalide: {date_naissance}. Utilisez le format AAAA-MM-JJ')
+                return render(request, 'certifprojet_app/ajouter_citoyen.html')
+            
+            # Vérifier si le numéro CNI existe déjà
+            if Citoyen.objects.filter(numero_cni=numero_cni.strip()).exists():
+                messages.error(request, 'Ce numéro CNI existe déjà')
+                return render(request, 'certifprojet_app/ajouter_citoyen.html')
+            
+            citoyen = Citoyen.objects.create(
+                nom=nom.strip(),
+                prenom=prenom.strip(),
+                date_naissance=date_obj,
+                lieu_naissance=lieu_naissance.strip(),
+                sexe=sexe,
+                telephone=telephone.strip(),
+                email=email.strip() if email else '',
+                numero_cni=numero_cni.strip()
+            )
+            
+            print(f"Citoyen créé avec succès: {citoyen}")
+            messages.success(request, f'Le citoyen {citoyen.prenom} {citoyen.nom} a été ajouté avec succès!')
+            return redirect('liste_citoyens')
+            
+        except ValidationError as e:
+            print(f"Erreur de validation: {e}")
+            messages.error(request, f'Erreur de validation: {str(e)}')
+        except Exception as e:
+            # Log détaillé pour le débogage
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Erreur lors de l'ajout du citoyen: {type(e).__name__}: {str(e)}")
+            print(f"Erreur complète: {type(e).__name__}: {str(e)}")
+            messages.error(request, f'Erreur: {str(e)}')
+    
+    # Pour les requêtes GET, afficher le formulaire
+    return render(request, 'certifprojet_app/ajouter_citoyen.html')
+
+@login_required
+def ajouter_formation(request):
+    """Ajoute une nouvelle formation"""
+    if request.method == 'POST':
+        titre = request.POST.get('titre')
+        description = request.POST.get('description')
+        duree_heures = request.POST.get('duree_heures')
+        domaine = request.POST.get('domaine')
+        
+        formation = Formation.objects.create(
+            titre=titre,
+            description=description,
+            duree_heures=duree_heures,
+            domaine=domaine
+        )
+        
+        return JsonResponse({
+            'success': True,
+            'formation_id': str(formation.id),
+            'titre': formation.titre
+        })
+    
+    return render(request, 'certifprojet_app/ajouter_formation.html')
